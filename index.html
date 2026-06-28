@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق ريال - التدقيق المالي الممل</title>
+    <style>
+        :root {
+            --primary: #2d6a4f;
+            --secondary: #40916c;
+            --danger: #e63946;
+            --warning: #ffb703;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #1d3557;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        /* كروت الإحصائيات */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        .card.full-width {
+            grid-column: span 2;
+            border-top: 4px solid var(--primary);
+        }
+
+        .card.emergency {
+            border-top: 4px solid var(--warning);
+        }
+
+        .card.savings {
+            border-top: 4px solid var(--secondary);
+        }
+
+        .amount {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        /* النماذج */
+        .form-group {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        .form-group h3 {
+            margin-top: 0;
+            color: var(--primary);
+            border-bottom: 2px solid var(--bg);
+            padding-bottom: 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--secondary);
+        }
+
+        /* التدقيق الممل (قائمة العمليات) */
+        .history {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .history h3 {
+            margin-top: 0;
+            color: var(--text);
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #edf2f4;
+        }
+
+        .transaction-item:last-child {
+            border-bottom: none;
+        }
+
+        .tag {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 15px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .tag.expense { background-color: var(--danger); }
+        .tag.saving { background-color: var(--secondary); }
+        .tag.emergency { background-color: var(--warning); color: #000; }
+
+        .details {
+            font-size: 12px;
+            color: #777;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>تطبيق ريَال 💸</h1>
+        <p>التدقيق الممل.. لحماية مدخراتك</p>
+    </header>
+
+    <!-- لوحة التحكم الإحصائية -->
+    <div class="dashboard">
+        <div class="card full-width">
+            <div>المتبقي من الراتب المصروف</div>
+            <div class="amount" id="balance-view">0.00 ر.س</div>
+        </div>
+        <div class="card savings">
+            <div>حساب الادخار 🎯</div>
+            <div class="amount" id="savings-view">0.00 ر.س</div>
+        </div>
+        <div class="card emergency">
+            <div>صندوق الطوارئ 🚨</div>
+            <div class="amount" id="emergency-view">0.00 ر.س</div>
+        </div>
+    </div>
+
+    <!-- إضافة عملية جديدة (التدقيق الممل) -->
+    <div class="form-group">
+        <h3>تدقيق ريال جديد</h3>
+        <input type="number" id="amount" step="0.01" placeholder="المبلغ بالضبط (مثال: 4.50)" required>
+        <input type="text" id="description" placeholder="أين صُرف بالضبط؟ (الوصف الممل)" required>
+        
+        <select id="type">
+            <option value="expense">مصروف يومي عادي</option>
+            <option value="saving">تحويل إلى حساب الادخار</option>
+            <option value="emergency">تحويل إلى صندوق الطوارئ</option>
+        </select>
+
+        <button onclick="addTransaction()">تسجيل العملية فوراً</button>
+    </div>
+
+    <!-- سجل التدقيق التفصيلي -->
+    <div class="history">
+        <h3>سجل التدقيق الممل (ريال بريال)</h3>
+        <div id="transaction-list">
+            <!-- العمليات تظهر هنا ديناميكياً -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // الحسابات المبدئية والراتب الافتراضي (مثال: 10,000 ريال)
+    let salary = 10000;
+    let savings = 0;
+    let emergency = 0;
+    let expenses = 0;
+
+    let transactions = [];
+
+    function updateUI() {
+        let currentBalance = salary - expenses - savings - emergency;
+        
+        document.getElementById('balance-view').innerText = currentBalance.toFixed(2) + " ر.س";
+        document.getElementById('savings-view').innerText = savings.toFixed(2) + " ر.س";
+        document.getElementById('emergency-view').innerText = emergency.toFixed(2) + " ر.س";
+
+        const list = document.getElementById('transaction-list');
+        list.innerHTML = '';
+
+        transactions.forEach(t => {
+            let tagClass = t.type === 'expense' ? 'expense' : (t.type === 'saving' ? 'saving' : 'emergency');
+            let tagText = t.type === 'expense' ? 'مصروف' : (t.type === 'saving' ? 'ادخار' : 'طوارئ');
+            
+            list.innerHTML += `
+                <div class="transaction-item">
+                    <div>
+                        <strong>${t.description}</strong>
+                        <div class="details">${t.date}</div>
+                    </div>
+                    <div>
+                        <span class="amount">${t.amount.toFixed(2)} ر.س</span>
+                        <span class="tag ${tagClass}">${tagText}</span>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function addTransaction() {
+        const amountInput = document.getElementById('amount');
+        const descInput = document.getElementById('description');
+        const typeInput = document.getElementById('type');
+
+        const amount = parseFloat(amountInput.value);
+        const description = descInput.value.trim();
+        const type = typeInput.value;
+
+        if (isNaN(amount) || amount <= 0 || description === "") {
+            alert("فضلاً ادخل تفاصيل دقيقة والمبلغ بالريال والهللة!");
+            return;
+        }
+
+        if (type === 'expense') expenses += amount;
+        if (type === 'saving') savings += amount;
+        if (type === 'emergency') emergency += amount;
+
+        const now = new Date();
+        const dateString = now.toLocaleDateString('ar-SA') + ' ' + now.toLocaleTimeString('ar-SA', {hour: '2-digit', minute:'2-digit'});
+
+        transactions.unshift({
+            amount: amount,
+            description: description,
+            type: type,
+            date: dateString
+        });
+
+        // إعادة تصفير الحقول لسرعة الإدخال التالي
+        amountInput.value = '';
+        descInput.value = '';
+        
+        updateUI();
+    }
+
+    // التشغيل الأولي للواجهة
+    updateUI();
+</script>
+
+</body>
+</html>
